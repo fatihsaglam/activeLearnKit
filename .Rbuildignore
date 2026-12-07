@@ -1,0 +1,10 @@
+^.*\.Rproj$
+^LICENSE\.md$
+^cran-comments\.md$
+^state$
+^README\.Rmd$
+^Rplots\.pdf$
+^\.Rhistory$
+^\.Rproj\.user$
+^\.git$
+^\.github$

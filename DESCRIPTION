@@ -1,0 +1,34 @@
+Package: activeLearnKit
+Title: Pool-Based Active Learning for Classification
+Version: 0.0.0.9000
+Authors@R:
+    person("Fatih", "Sağlam", , "saglamf89@gmail.com", role = c("aut", "cre"))
+Description: Pool-based active learning for classification with any
+    classifier that returns class probabilities. Query strategies choose
+    which unlabelled observations should be labelled next: uncertainty
+    sampling (Lewis and Gale, 1994) <doi:10.1007/978-1-4471-2099-5_1>, query
+    by committee (Seung et al., 1992) <doi:10.1145/130385.130417>, core-set
+    selection (Sener and Savarese, 2018) <doi:10.48550/arXiv.1708.00489>,
+    information density, and class-balanced selection for imbalanced data
+    based on Bengar et al. (2022) <doi:10.48550/arXiv.2110.04543>. Includes a
+    labelling loop for real projects, stopping rules, and simulations that
+    compare strategies by their learning curves on labelled data.
+URL: https://github.com/fatihsaglam/activeLearnKit
+BugReports: https://github.com/fatihsaglam/activeLearnKit/issues
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    graphics,
+    grDevices,
+    stats,
+    utils
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

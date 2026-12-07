@@ -1,0 +1,113 @@
+---
+title: "Active learning with activeLearnKit"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Active learning with activeLearnKit}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
+                      fig.height = 4)
+```
+
+Unlabelled data are often cheap, but every label costs time or money. In
+active learning the model chooses which observations should be labelled next.
+
+## Labelling real data
+
+Put all observations in one data set and use `NA` for the missing labels.
+
+```{r start}
+library(activeLearnKit)
+set.seed(1)
+
+x <- iris[, 1:4]
+y <- iris$Species
+y[-c(1, 2, 51, 52, 101, 102)] <- NA   # only six labels are known
+
+s <- al_start(x, y, model_nb())
+s
+```
+
+Ask which rows to label next, label them, and update the session:
+
+```{r loop}
+rows <- al_query(s, query_margin(), n = 5)
+rows
+new_labels <- iris$Species[rows]      # in practice: ask an expert
+s <- al_update(s, rows, new_labels)
+s$history
+```
+
+The session is an ordinary R object. Use `saveRDS()` to keep it while you wait
+for the labels.
+
+## Your own classifier
+
+`model_nb()` is a small built-in classifier. Any other one can be connected
+with two functions, here linear discriminant analysis from the MASS package:
+
+```{r model, eval = FALSE}
+lda_model <- al_model(
+  fit     = function(x, y) MASS::lda(x, grouping = y),
+  predict = function(model, x) predict(model, x)$posterior,
+  name    = "LDA"
+)
+```
+
+## When to stop
+
+```{r stop}
+rules <- list(stop_budget(60), stop_stable(kappa = 0.98, rounds = 3))
+while (!al_should_stop(s, rules)) {
+  rows <- al_query(s, query_margin(), n = 5)
+  s <- al_update(s, rows, iris$Species[rows])
+}
+tail(s$history, 4)
+```
+
+## Comparing strategies
+
+Which strategy works best depends on the data and on the classifier, and
+sometimes random sampling is hard to beat. If you have similar data that are
+already labelled, compare the strategies in a simulation. Here 5 % of the
+observations belong to the class `rare`.
+
+```{r simulate}
+set.seed(2)
+n <- 1500
+y <- factor(sample(c("common", "rare"), n, TRUE, prob = c(0.95, 0.05)))
+x <- data.frame(a = rnorm(n, 1.8 * (y == "rare")),
+                b = rnorm(n, 1.8 * (y == "rare")))
+
+res <- al_simulate(
+  x, y, model_nb(),
+  strategies = list(random = query_random(), entropy = query_entropy(),
+                    balanced = query_balanced(query_entropy())),
+  n_init = 10, batch = 10, budget = 100, reps = 10, init = "stratified"
+)
+summary(res, "balanced_accuracy")
+```
+
+`area_mean` is the average balanced accuracy over the whole labelling process,
+`final_mean` the value once the budget is used.
+
+```{r plot, fig.alt = "Learning curves of balanced accuracy for three strategies"}
+plot(res, "balanced_accuracy")
+```
+
+The number of labels found in the rare class shows how the strategies spend
+the budget. Finding many rare cases is useful in itself, for example when they
+are to be studied, but it does not guarantee a better classifier. Compare this
+plot with the previous one:
+
+```{r plot-rare, fig.alt = "Number of labels in the rare class for three strategies"}
+plot(res, "n_rare")
+```
+
+Labels chosen by active learning are not a random sample. Class shares among
+the labelled data do not estimate the class shares in the population, and the
+probabilities of a model trained on them can be biased. Evaluate the final
+model on a separate random sample, not on the actively chosen labels.
